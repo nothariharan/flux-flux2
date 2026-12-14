@@ -19,3 +19,11 @@ rules:
       - get
       - list
       - watch
+  # `flux get sources` and `flux check` read the secretRef of each source to
+  # report auth status; without this, users bound to `view` see "secret not found".
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs:
+      - get
+      - list
+      - watch
