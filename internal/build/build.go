@@ -130,7 +130,7 @@ type Builder struct {
 	resourcesPath     string
 	kustomizationFile string
 	ignore            []string
-	// mu is used to synchronize access to the kustomization file
+	// mu is used to synchronize access to the kustomization file and build state
 	mu            sync.Mutex
 	action        kustomize.Action
 	kustomization *kustomizev1.Kustomization
@@ -428,6 +428,11 @@ func (b *Builder) Build() ([]*unstructured.Unstructured, error) {
 }
 
 func (b *Builder) build() (m resmap.ResMap, err error) {
+	// Hold the lock for the whole build so concurrent Build calls cannot interleave
+	// generation, substitution and cleanup of the shared resources directory.
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
 	ctx, cancel := context.WithTimeout(context.Background(), b.timeout)
 	defer cancel()
 
